@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phir Dekho robot replay</title>
+<meta name="claude:search" content="Step-by-step replay of a simulated robot arm reading a crumpled, glossy weighbridge slip. Move through each photo to see why the robot looked again, which fields it accepted and which it sent to a person. Yellow and white page with result bars, also called an active document reading demo.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15191b);--ink:light-dark(#14191c,#f1f3f1);--band:light-dark(#ffcf1f,#e0b100);--soft:light-dark(#66706f,#a5afad);--line:light-dark(#d9dddb,#343c3e);--red:light-dark(#b3261e,#ff8d80);--teal:light-dark(#0c5f66,#5cc3c9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,Arial,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Semi Condensed",Arial,sans-serif;line-height:1.05;margin:0}h1{font-size:clamp(32px,5vw,50px)}h2{font-size:30px}p{margin:0;max-width:66ch}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+img{display:block;max-width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{background:var(--band);color:#14191c}.top p{margin-top:10px;font-size:17px}
+.stage{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;margin-top:22px}
+.shot{background:#263033;display:grid;place-items:center;aspect-ratio:10/7}.shot img{width:100%;height:100%;object-fit:contain}
+.side{background:#fff;color:#14191c;display:flex;flex-direction:column}.side img{width:100%}
+dl{margin:0;padding:6px 14px 12px}dl div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #d9dddb;font-size:15px}dt{color:#4d5756}dd{margin:0;font-weight:600;text-align:right}.no{color:#66706f;font-weight:500}.ask{color:#b3261e}
+.nav{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}.nav p{flex:1 1 300px;margin:0;font-weight:600}
+button{font:600 16px Barlow,Arial,sans-serif;min-height:44px;padding:0 18px;border:0;background:#14191c;color:#fff;cursor:pointer}button:disabled{opacity:.35;cursor:default}button:focus-visible{outline:3px solid #0c5f66;outline-offset:2px}
+@media(max-width:640px){.stage{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band top"><div class="in"><h1>When it can't read, it looks again</h1>
+<p id="lede"></p>
+<div class="stage"><div class="shot"><img id="photo" alt="Photo of the slip taken by the robot"></div><div class="side"><img id="arm" alt="Robot arm position for this photo"><dl id="led"></dl></div></div>
+<div class="nav"><button id="prev">Previous</button><button id="next">Next photo</button><p id="note" aria-live="polite"></p></div></div></header>
+<style>.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:32px;margin-top:22px}.row{margin:12px 0}.row span{display:flex;justify-content:space-between;gap:12px}.bar{height:18px;background:var(--line);margin-top:4px}.bar i{display:block;height:100%;background:var(--soft)}.row.me .bar i{background:var(--teal)}.row.me b{color:var(--teal)}.cap{color:var(--soft);margin-top:16px}h3{margin:0;font-size:18px}</style>
+<section class="band" id="results" hidden><div class="in"><h2>Same slips, same photo limit</h2><div class="res"><div><h3>Readable fields read correctly</h3><div id="b1"></div></div><div><h3>Wrong answers given without warning</h3><div id="b2"></div></div><div><h3>Photos used per slip</h3><div id="b3"></div></div></div><p class="cap" id="cap"></p></div></section>
+<style>ol{margin:18px 0 0;padding-left:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px 40px}li{padding-left:4px}</style>
+<section class="band" style="border-top:1px solid var(--line)"><div class="in"><h2>How it decides</h2><ol>
+<li>Read the whole page and note every field the reader refuses.</li>
+<li>Find the cause in the photo: glare, tiny print, something covering it, or a label not seen yet.</li>
+<li>Use the shape of the glare as a mirror to estimate where the lamp is, then choose a view that avoids it.</li>
+<li>Accept a value only when two photos agree, or when the slip's own sums prove it.</li>
+<li>If the value is physically destroyed, stop and ask a person.</li></ol></div></section>
+<script>{
+const D=/*DATA*/null,$=i=>document.getElementById(i),N=D.steps.length;let i=0;
+const stand=D.reader!=='patram-1.5';
+$('lede').textContent=`A simulated robot arm reads a creased, glossy slip under a lamp it cannot see. Every value on the slip is invented.`+(stand?' The reader here is Tesseract, a stand-in for testing the robot. It is not Patram 1.5.':' The reader is Patram 1.5.');
+function show(){const s=D.steps[i],end=i===N-1;$('photo').src=s.photo;$('arm').src=s.arm;$('note').textContent=`Photo ${i+1} of ${N}. ${s.note}.`;$('prev').disabled=!i;$('next').disabled=end;
+const led=$('led');led.replaceChildren();for(const k in D.labels){const r=document.createElement('div'),t=document.createElement('dt'),v=document.createElement('dd'),a=s.accepted[k];const L=D.labels[k];t.textContent=L[0]+L.slice(1).toLowerCase();const ask=!a&&(end||s.given_up.includes(k));v.textContent=a||(ask?'Ask a person':'Not sure yet');v.className=a?'':ask?'ask':'no';r.append(t,v);led.append(r)}}
+$('prev').onclick=()=>{if(i)i--;show()};$('next').onclick=()=>{if(i<N-1)i++;show()};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});show();
+if(D.eval){$('results').hidden=false;const S=D.eval.summary,nm={single:'One photo',retake_page:'Retake the page',random_angle:'Move closer, random angle',look_again:'Look again (ours)'};
+const mk=(id,f,max,t)=>$(id).innerHTML=Object.keys(nm).map(k=>`<div class="row ${k==='look_again'?'me':''}"><span>${nm[k]}<b>${t(S[k])}</b></span><div class="bar"><i style="width:${100*f(S[k])/max}%"></i></div></div>`).join('');
+mk('b1',s=>s.read_right_pct,100,s=>s.read_right_pct+'%');mk('b2',s=>s.silent_errors,Math.max(1,...Object.values(S).map(s=>s.silent_errors)),s=>`${s.silent_errors} of ${s.fields}`);mk('b3',s=>s.photos,D.eval.budget,s=>s.photos);
+const lk=S.look_again;$('cap').textContent=`${D.eval.slips} simulated slips not used for tuning, at most ${D.eval.budget} photos each. ${lk.destroyed_fields!=null?`${lk.destroyed_fields} fields were destroyed by ink; Look again guessed ${lk.destroyed_guessed} of them. `:""}`+(D.eval.reader==='patram'?'Reader: Patram 1.5.':'Measured with the Tesseract stand-in, so these figures describe the robot logic, not Patram.')}
+}</script></body></html>
