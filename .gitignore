@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+assets/so101/
+assets/fonts/
+video/fonts/
+video/build/
+video/voice/
+results/
+server.log
