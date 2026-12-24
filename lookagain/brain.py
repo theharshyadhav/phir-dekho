@@ -35,7 +35,16 @@ def rectify(img, pose, centre):
         return (p > 4).all() and (p[:, 0] < CW - 4).all() and (p[:, 1] < CH - 4).all()
 
     s = next((s for s in np.arange(2.0, .15, -.04) if seen(rect(s))), .2)
-    r = rect(s)
+    r = list(rect(s))
+    for step in (8, 2):                                  # then push every side out on its own as far as the photo allows
+        grown = True
+        while grown:
+            grown = False
+            for i, d in enumerate((-step, -step, step, step)):
+                q = list(r)
+                q[i] = min((200, 140, 200, 140)[i], max(0, q[i] + d))
+                if q[i] != r[i] and seen(q):
+                    r, grown = q, True
     src = np.array([[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]], float)
     dst = np.array([[0, 0], [r[2] - r[0], 0], [r[2] - r[0], r[3] - r[1]], [0, r[3] - r[1]]]) * PPM
     H = cv2.getPerspectiveTransform(project(pose, src).astype(np.float32), dst.astype(np.float32))
@@ -88,13 +97,14 @@ class Episode:
         self.w, self.reader, self.fields = world, reader, fields
         self.keys = [f[0] for f in fields]
         self.checks, self.budget, self.strategy, self.rot = checks, budget, strategy, rot
-        self.agree, self.trace = agree, []
+        self.agree, self.trace, self.patience = agree, [], 5
         self.rng = np.random.default_rng(seed)
         self.votes = {k: Counter() for k in self.keys}
         self.zone, self.cause = {}, {}
         self.covered = Counter()
         self.clean = np.zeros((14, 20), bool)            # 10 mm page cells already seen without glare
         self.final, self.given_up = {}, {}
+        self.refused, self.views = Counter(), {k: [] for k in self.keys}
         self.lamp, self.photos, self.seconds = LampGuess(), [], 0.0
 
     # --- acting ---
@@ -118,8 +128,7 @@ class Episode:
     def snap(self, target, info, reason):
         img, pose = self.w.shoot()
         rect, r = rectify(img, pose, target)
-        inside = lambda z: z[0] >= r[0] - 1 and z[1] >= r[1] - 1 and z[2] <= r[2] + 1.5 and z[3] <= r[3] + 1
-        ask = [f for f in self.fields if f[0] not in self.final and (f[0] not in self.zone or inside(self.zone[f[0]]))]
+        ask = [f for f in self.fields if f[0] not in self.final and f[0] not in self.given_up]
         got = self._read(rect, ask) if ask else {}
         dist = np.linalg.norm(pose[0] - np.r_[mm_to_world(target), PLANE])
         pxmm = F / dist / 1000
@@ -139,7 +148,10 @@ class Episode:
             if a["zone"]:
                 z = np.array(a["zone"]) + np.array([r[0], r[1], r[0], r[1]])
                 self.zone[k] = tuple(np.clip(z, 0, [200, 140, 200, 140]))
+            self.remember(k, m, r, pose[0])
             c = ""
+            if a["value"] is None:
+                self.refused[k] += 1
             if a["value"] is not None:
                 self.votes[k][a["value"]] += 1
             elif k in self.zone:
@@ -180,11 +192,15 @@ class Episode:
         for k in self.keys:
             if k in self.final or k in self.given_up:
                 continue
-            top = self.votes[k].most_common(2)
+            v = self.votes[k]
+            whole = Counter({a: n for a, n in v.items() if not any(a != b and (b.startswith(a) or b.endswith(a)) for b in v)})
+            top = whole.most_common(2)                   # "9936" next to "19936" is a cut or washed-out reading
             if top and top[0][1] >= self.agree and (len(top) == 1 or top[0][1] - top[1][1] >= 2):
                 self.final[k] = top[0][0]
             elif self.strategy == "look_again" and self.covered[k] >= 2 and not top:
                 self.given_up[k] = "covered in two views"
+            elif self.strategy == "look_again" and self.refused[k] >= self.patience and not top:
+                self.given_up[k] = f"unreadable in {self.patience} photos"
         if self.checks:
             self._arithmetic()
             self._contradiction()
@@ -240,37 +256,63 @@ class Episode:
         off = np.degrees(np.arccos(np.clip(u(u(lamp - p) + u(cam - p))[..., 2], -1, 1)))
         return 1 / (1 + np.exp((off - 13) / 2.5))
 
+    def remember(self, k, mask, r, cam):
+        """Was this field's spot washed out from this direction? Creases make glare local, so this beats any lamp model."""
+        if k not in self.zone:
+            return
+        z = self.zone[k]
+        x0, x1 = max(z[0] + 30, r[0]), min(z[2], r[2])
+        y0, y1 = max(z[1] + 4, r[1]), min(z[3] - 4, r[3])
+        if x1 - x0 < 8 or y1 - y0 < 3:
+            return
+        a = mask[int((y0 - r[1]) * PPM):int((y1 - r[1]) * PPM), int((x0 - r[0]) * PPM):int((x1 - r[0]) * PPM)]
+        d = cam - np.r_[mm_to_world(((x0 + x1) / 2, (y0 + y1) / 2)), PLANE]
+        self.views[k].append((d / np.linalg.norm(d), float(a.mean())))
+
+    def spot_risk(self, k, cam):
+        """Chance that field k is washed out from cam: the lamp model, corrected by what was seen from nearby directions."""
+        z = self.zone[k]
+        y = (z[1] + z[3]) / 2
+        pts = np.array([[z[0] + 40, y], [z[2] - 12, y]])
+        risk = float(self.glare_risk(cam, pts).max())
+        d = cam - np.r_[mm_to_world(pts.mean(0)), PLANE]
+        d /= np.linalg.norm(d)
+        w = tot = 0.0
+        for e, g in self.views[k]:
+            near = np.exp(-(np.degrees(np.arccos(np.clip(d @ e, -1, 1))) / 12) ** 2)
+            w += near
+            tot += near * min(1.0, g * 4)
+        return (risk * .5 + tot) / (.5 + w)
+
     def plan(self):
-        """Score every candidate view by how many open fields it should make readable."""
+        """Score every candidate view by how many open fields it should make readable. Full-page views come first,
+        because one of them can settle every field; close-ups are for print that stays unreadable."""
         todo = self.open()
         located = [k for k in todo if k in self.zone]
-        lost = len(todo) - len(located)                  # labels never seen: search where the page was not seen cleanly
-        spots = [((z[0] + z[2]) / 2, (z[1] + z[3]) / 2) for z in (self.zone[k] for k in located)]
-        if lost:
-            spots += list(product((50, 100, 150), (40, 70, 100)))
+        lost = len(todo) - len(located)
+        weight = {k: 1 / (1 + max(0, self.refused[k] - 1)) for k in todo}
+        page = list(product(((100, 70), (88, 70), (112, 70)), np.arange(8) * np.pi / 4, (.08, .2, .32), (.165, .185)))
+        near = [((min(150, max(50, (z[0] + z[2]) / 2)), (z[1] + z[3]) / 2), az, t, d) for k in located if self.refused[k] >= 2 and not self.votes[k]
+                for z in [self.zone[k]] for az, t, d in product(np.arange(8) * np.pi / 4, (.15, .35), (.12, .14))]
         cells = (np.stack(np.meshgrid(np.arange(20), np.arange(14)), -1) + .5) * 10
-        dirty = ~self.clean
-        seen = [(np.array(p["target"]), p["tilt"], p["az"]) for p in self.photos]
         out = []
-        for c, az, tilt, dist in product(spots, np.arange(8) * np.pi / 4, (.12, .3, .48), (.115, .14)):
+        for c, az, tilt, dist in page + near:
             c = np.array(c, float)
             cam, _ = self.view(c, az, tilt, dist)
-            half = np.array([.62, .46]) * dist * 1000 * np.cos(tilt)
+            half = np.array([.64, .47]) * dist * 1000 * np.cos(tilt)
             gain = 0.0
             for k in located:
                 z = self.zone[k]
-                y = (z[1] + z[3]) / 2
-                if abs(z[0] - c[0]) < half[0] and abs(z[2] - c[0]) < half[0] and abs(y - c[1]) < half[1]:
-                    pts = np.array([[z[0] + 6, y], [(z[0] + z[2]) / 2, y], [z[2] - 20, y]])
-                    gain += 1 - self.glare_risk(cam, pts).max()
+                if abs(z[0] + 40 - c[0]) < half[0] and abs(z[2] - 8 - c[0]) < half[0] and abs((z[1] + z[3]) / 2 - c[1]) < half[1]:
+                    gain += weight[k] * (1 - self.spot_risk(k, cam))
             if lost:
-                f = dirty & (np.abs(cells - c) < half).all(-1)
-                if f.any():
-                    gain += 1.3 * lost * ((1 - self.glare_risk(cam, cells[f])).sum() / dirty.sum())
-            gain -= .25 * tilt
-            for s in seen:                               # the same view twice teaches little
-                if np.linalg.norm(c - s[0]) < 12 and abs(np.degrees(tilt) - s[1]) < 6 and np.cos(az - s[2]) > .8:
-                    gain -= .6
+                f = (np.abs(cells - c) < half).all(-1)
+                gain += sum(weight[k] for k in todo if k not in self.zone) * (1 - self.glare_risk(cam, cells[f])).sum() / cells[..., 0].size
+            gain -= .15 * tilt
+            for p in self.photos:                        # two photos from one place are not two opinions
+                d = np.degrees(np.arccos(np.clip(np.dot(*(np.array([np.sin(t) * np.cos(a), np.sin(t) * np.sin(a), np.cos(t)]) for t, a in ((tilt, az), (np.radians(p["tilt"]), p["az"])))), -1, 1)))
+                if d < 8 and np.linalg.norm(c - np.array(p["target"])) < 25:
+                    gain -= .5
             out.append((gain + 1e-3 * self.rng.random(), tuple(c), az, tilt, dist))
         out.sort(key=lambda o: -o[0])
         causes = Counter(self.cause.get(k) or "needs a second look" for k in todo)
