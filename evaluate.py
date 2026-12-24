@@ -1,6 +1,6 @@
 """One command, all results.
 
-  python evaluate.py                               stress set: 5 kinds of slip, 4 strategies, Patram 1.5
+  python evaluate.py                               stress set: 5 kinds of slip, Patram 1.5
   python evaluate.py --benchmark cord --slips 40   public benchmark receipts on the same table
   python evaluate.py --reader tesseract            stand-in reader, no GPU (checks the robot, not Patram)
 
@@ -104,8 +104,8 @@ def main():
     a.add_argument("--url", default="http://localhost:8000")
     a.add_argument("--benchmark", choices=["cord"])
     a.add_argument("--slips", type=int, default=20, help="documents per kind (or benchmark documents)")
-    a.add_argument("--start", type=int, default=2000, help="first seed; keep test seeds apart from tuning seeds")
-    a.add_argument("--kinds", default=",".join(KINDS)); a.add_argument("--strategies", default=",".join(STRATEGIES))
+    a.add_argument("--start", type=int, default=3000, help="first seed; keep test seeds apart from tuning seeds")
+    a.add_argument("--kinds", default=",".join(KINDS)); a.add_argument("--strategies", default="single,retake_page,look_again")
     a.add_argument("--budget", type=int, default=6); a.add_argument("--agree", type=int, default=2, help="photos that must agree")
     a.add_argument("--workers", type=int, default=2); a.add_argument("--out"); a.add_argument("--fresh", action="store_true", help="ignore saved progress")
     o = a.parse_args(); t = time.time()
@@ -118,7 +118,7 @@ def main():
     rows, done = [], set()
     for ln in (log.read_text().splitlines() if log.exists() else []):
         x = json.loads(ln)
-        if x["tag"] == tag and x["rows"][0]["kind"] in kinds and o.start <= x["rows"][0]["seed"] < o.start + o.slips:
+        if x["tag"] == tag and x["rows"][0]["kind"] in kinds and o.start <= x["rows"][0]["seed"] < o.start + o.slips * len(kinds):
             rows += x["rows"]; done.add((x["rows"][0]["kind"], x["rows"][0]["seed"]))
     jobs = []
     if o.benchmark:
@@ -127,7 +127,7 @@ def main():
         for j, (i, im, truth) in enumerate(load(o.slips)):
             im.save(tmp / f"{i}.png"); jobs.append(("cord", o.start + j, cfg, (str(tmp / f"{i}.png"), truth)))
     else:
-        jobs = [(k, s, cfg, None) for s in range(o.start, o.start + o.slips) for k in kinds]
+        jobs = [(k, o.start + i * len(kinds) + j, cfg, None) for i in range(o.slips) for j, k in enumerate(kinds)]   # its own folds and lamp for every slip
     jobs = [j for j in jobs if (j[0], j[1]) not in done]
     if done: print(f"Resuming: {len(done)} documents already done", file=sys.stderr)
     with ProcessPoolExecutor(o.workers) as ex, log.open("a") as f:
