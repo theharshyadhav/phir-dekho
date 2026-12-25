@@ -1,0 +1,8 @@
+{"note": "Patram 1.5 answers for demo slip 3, one entry per photo, recorded on Kaggle on 25 December 2026. null means it could not read the field.",
+ "photos": [
+  {"slip_no": "WB-27094", "date": null, "vehicle_no": "ZZ70LK2073", "rate": null, "gross_kg": "26730", "tare_kg": "6630", "net_kg": "20100", "amount": "33969"},
+  {"slip_no": "WB-27094", "date": "12/10/2026", "vehicle_no": "ZZ70LK2073", "rate": null, "amount": "33969"},
+  {"date": "12/10/2026", "rate": null},
+  {"rate": null},
+  {"rate": null}],
+ "why": {"date": "glare", "rate": "covered"}}
