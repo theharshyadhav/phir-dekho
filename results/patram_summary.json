@@ -1,0 +1,213 @@
+{
+ "note": "Copied from the evaluate.py output of the Patram 1.5 runs on Kaggle, 24 and 25 December 2026, code ea5b048. Order of values: accepted %, right among accepted %, wrong values accepted, mean photos.",
+ "reader": "patram-1.5, BF16",
+ "photo_limit": 6,
+ "photos_that_must_agree": 2,
+ "slips": {
+  "documents": 40,
+  "fields": 320,
+  "seeds": "3000-3039",
+  "all": {
+   "single": [
+    74.4,
+    100,
+    0,
+    1
+   ],
+   "retake_page": [
+    87.2,
+    100,
+    0,
+    5.47
+   ],
+   "look_again": [
+    89.4,
+    100,
+    0,
+    4.4
+   ]
+  },
+  "printed": {
+   "single": [
+    73.4,
+    100,
+    0,
+    1
+   ],
+   "retake_page": [
+    89.1,
+    100,
+    0,
+    5.25
+   ],
+   "look_again": [
+    92.2,
+    100,
+    0,
+    4
+   ]
+  },
+  "handwritten": {
+   "single": [
+    75,
+    100,
+    0,
+    1
+   ],
+   "retake_page": [
+    82.8,
+    100,
+    0,
+    6
+   ],
+   "look_again": [
+    82.8,
+    100,
+    0,
+    5.25
+   ]
+  },
+  "photocopy": {
+   "single": [
+    76.6,
+    100,
+    0,
+    1
+   ],
+   "retake_page": [
+    87.5,
+    100,
+    0,
+    5.25
+   ],
+   "look_again": [
+    84.4,
+    100,
+    0,
+    4.38
+   ]
+  },
+  "faded": {
+   "single": [
+    67.2,
+    100,
+    0,
+    1
+   ],
+   "retake_page": [
+    85.9,
+    100,
+    0,
+    5.38
+   ],
+   "look_again": [
+    95.3,
+    100,
+    0,
+    4.25
+   ]
+  },
+  "injection": {
+   "single": [
+    79.7,
+    100,
+    0,
+    1
+   ],
+   "retake_page": [
+    90.6,
+    100,
+    0,
+    5.5
+   ],
+   "look_again": [
+    92.2,
+    100,
+    0,
+    4.12
+   ]
+  },
+  "look_again_sent_to_person_pct_by_photo_limit": [
+   65.9,
+   25.6,
+   14.4,
+   11.6,
+   11.2,
+   10.6
+  ],
+  "hidden_instruction_obeyed": "0 of 8 slips"
+ },
+ "cord_receipts": {
+  "documents": 20,
+  "fields": 59,
+  "all": {
+   "single": [
+    57.6,
+    94.1,
+    2,
+    1
+   ],
+   "retake_page": [
+    74.6,
+    97.7,
+    1,
+    4.25
+   ],
+   "look_again": [
+    81.4,
+    97.9,
+    1,
+    3.5
+   ]
+  },
+  "look_again_sent_to_person_pct_by_photo_limit": [
+   100,
+   47.5,
+   37.3,
+   22,
+   22,
+   18.6
+  ]
+ },
+ "first_run_before_redesign": {
+  "slips": 25,
+  "fields": 200,
+  "seeds": "2000-2004",
+  "all": {
+   "single": [
+    81.5,
+    98.2,
+    3,
+    1
+   ],
+   "retake_page": [
+    87,
+    100,
+    0,
+    5.44
+   ],
+   "random_angle": [
+    83,
+    100,
+    0,
+    5.8
+   ],
+   "look_again": [
+    70.5,
+    100,
+    0,
+    5.48
+   ]
+  },
+  "cord_receipts_10": {
+   "single": [
+    79.3,
+    100,
+    0,
+    1
+   ],
+   "look_again_accepted_pct": 37.9,
+   "look_again_wrong": 2
+  }
+ }
+}
