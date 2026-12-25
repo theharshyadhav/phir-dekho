@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phir Dekho: a robot that looks again</title>
+<meta name="description" content="When Patram 1.5 says it can't read a field, a simulated robot arm moves its camera and asks again.">
+<meta property="og:title" content="Phir Dekho: a robot that looks again">
+<meta property="og:description" content="When Patram 1.5 says it can't read a field, a simulated robot arm moves its camera and asks again.">
+<meta property="og:image" content="https://theharshyadhav.github.io/phir-dekho/robot.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23172761'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23F49A28' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400..800&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--navy:#172761;--blue:#014f98;--sky:#e6f2fd;--paper:#f8fbfe;--text:#3c4a6b;--line:#bfd9f0;--rust:#b3420b;--peach:#fde9cf}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--text);font:17px/1.6 Inter,Arial,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque",Arial,sans-serif;color:var(--navy);line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(44px,4.9vw,66px);font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(30px,3.6vw,46px)}
+h3{font-size:23px}
+p{margin:0;max-width:62ch}
+a{color:var(--blue)}
+.wrap{max-width:1200px;margin:auto;padding:0 24px}
+header{position:relative;background:var(--sky);overflow:hidden}
+nav.wrap{display:flex;justify-content:space-between;align-items:center;padding-block:20px;position:relative;z-index:1}
+nav b{font:700 22px "Bricolage Grotesque",Arial,sans-serif;color:var(--navy)}
+nav div{display:flex;gap:26px}
+nav a{font-weight:600;text-decoration:none}
+nav a:hover{text-decoration:underline}
+.hero{position:relative;z-index:1;min-height:min(620px,70vw);padding-block:36px 80px}
+.hero p{font-size:21px;max-width:23em;margin:20px 0 28px}
+.hero div{max-width:640px}
+header img{position:absolute;right:0;bottom:0;height:100%;width:100%;object-fit:cover;object-position:right bottom}
+.btn{display:inline-block;font:600 17px Inter,Arial,sans-serif;padding:13px 24px;border-radius:99px;border:2px solid var(--navy);background:var(--navy);color:#fff;text-decoration:none;cursor:pointer}
+.btn.alt{background:transparent;color:var(--navy)}
+.btn:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid var(--rust);outline-offset:3px}
+section{padding-block:84px}
+.lead{margin-top:14px}
+.tint{background:var(--sky)}
+.steps{display:flex;gap:10px;flex-wrap:wrap;margin:32px 0 18px}
+.steps button{min-width:48px;height:48px;border-radius:99px;border:2px solid var(--line);background:#fff;font:600 17px Inter,Arial,sans-serif;color:var(--navy);cursor:pointer}
+.steps button[aria-current=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;align-items:start}
+.stage img{display:block;width:100%;border-radius:18px;background:var(--sky)}
+#photo{aspect-ratio:10/7;object-fit:cover}
+#arm{aspect-ratio:4/3;object-fit:cover}
+.say{min-height:128px;margin-top:20px}
+.say p{margin-top:8px}
+.nav2{display:flex;gap:12px;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+#fields{margin-top:18px}
+#fields td{padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}
+#fields td:nth-child(2){font-weight:600;color:var(--navy);text-align:right;padding-right:16px}
+#fields td:last-child{text-align:right;width:9.2em}
+.tag{display:inline-block;font-size:14px;font-weight:600;border-radius:99px;padding:2px 11px;background:#eef1f6;color:var(--text)}
+.tag.ok{background:#d5e9fb;color:var(--blue)}
+.tag.ask{background:var(--peach);color:#8a3207}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px;margin-top:36px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:36px}
+.card{background:var(--paper);border-radius:18px;padding:28px}
+.card p{margin-top:10px}
+.res{margin-top:14px}
+.res th,.res td{text-align:right;padding:12px 10px;border-bottom:1px solid var(--line);font-weight:400}
+.res th{font-size:15px}
+.res th:first-child{text-align:left}
+.res .me *{color:var(--blue);font-weight:600}
+.res .me{background:var(--sky)}
+.fine{font-size:15px;margin-top:22px;max-width:90ch}
+footer{padding:34px 0 48px;border-top:1px solid var(--line);font-size:15px}
+@media(max-width:860px){
+ .stage,.two,.three{grid-template-columns:minmax(0,1fr)}
+ .two{gap:36px}
+ header img{position:relative;height:auto;aspect-ratio:5/4;display:block}
+ .hero{min-height:0;padding-block:28px 8px}
+ section{padding-block:56px}
+}
+@media(max-width:480px){nav div{gap:16px}.res th,.res td{padding:10px 5px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+ <nav class="wrap" aria-label="Main"><b>Phir Dekho</b><div><a href="#replay">Demo</a><a href="#results">Results</a><a href="https://github.com/theharshyadhav/phir-dekho">Code</a></div></nav>
+ <div class="wrap hero"><div>
+  <h1>If you can’t read it,<br>look again.</h1>
+  <p>When Patram 1.5 says “I don’t know”, Phir Dekho moves its camera to a better view and asks again.</p>
+  <a class="btn" href="#replay">See it work</a>
+ </div></div>
+ <img src="robot.jpg" alt="An orange robot arm holding a camera over a creased paper slip" width="1920" height="1080">
+</header>
+
+<main>
+<section id="replay"><div class="wrap">
+ <h2>One slip, five photos</h2>
+ <p class="lead">The slip is creased, glossy and lit by one lamp. Step through what the robot photographed and what it decided.</p>
+ <div class="steps" id="steps" role="group" aria-label="Choose a photo"></div>
+ <div class="stage">
+  <div>
+   <img id="photo" alt="">
+   <div class="say" aria-live="polite"><h3 id="title"></h3><p id="text"></p></div>
+   <div class="nav2"><button class="btn alt" id="prev">Back</button><button class="btn" id="next">Next photo</button></div>
+  </div>
+  <div>
+   <img id="arm" alt="Where the robot arm was for this photo">
+   <table id="fields" aria-label="What happened to each field"></table>
+  </div>
+ </div>
+ <p class="fine">Patram 1.5’s answers were recorded in a real run. The robot, the paper and the lamp are simulated, and every value on the slip is invented.</p>
+</div></section>
+
+<section class="tint"><div class="wrap">
+ <h2>When it trusts a value</h2>
+ <div class="three">
+  <div class="card"><h3>Two photos agree</h3><p>The same value from two different views is accepted.</p></div>
+  <div class="card"><h3>The sums prove it</h3><p>Gross weight minus tare weight has to equal net weight. If it does, all three are accepted.</p></div>
+  <div class="card" style="background:var(--peach)"><h3>Anything else</h3><p>It doesn’t guess. The field goes to a person, with the reason.</p></div>
+ </div>
+</div></section>
+
+<section id="results"><div class="wrap">
+ <h2>Results with Patram 1.5</h2>
+ <p class="lead">Phir Dekho accepted more fields than one photo or blind retakes, and used fewer photos than blind retakes.</p>
+ <div class="two">
+  <div><h3>40 test slips, 320 fields</h3><table class="res">
+   <tr><th scope="col">Method</th><th scope="col">Accepted</th><th scope="col">Wrong</th><th scope="col">Photos</th></tr>
+   <tr><th scope="row">One photo</th><td>74.4%</td><td>0</td><td>1</td></tr>
+   <tr><th scope="row">Blind retakes</th><td>87.2%</td><td>0</td><td>5.47</td></tr>
+   <tr class="me"><th scope="row">Phir Dekho</th><td>89.4%</td><td>0</td><td>4.40</td></tr></table></div>
+  <div><h3>20 public CORD receipts, 59 fields</h3><table class="res">
+   <tr><th scope="col">Method</th><th scope="col">Accepted</th><th scope="col">Wrong</th><th scope="col">Photos</th></tr>
+   <tr><th scope="row">One photo</th><td>57.6%</td><td>2</td><td>1</td></tr>
+   <tr><th scope="row">Blind retakes</th><td>74.6%</td><td>1</td><td>4.25</td></tr>
+   <tr class="me"><th scope="row">Phir Dekho</th><td>81.4%</td><td>1</td><td>3.50</td></tr></table></div>
+ </div>
+ <p class="fine">Accepted means kept without a person checking it. Wrong means accepted but not correct. Photos is the average per document, with six at most. The lead over blind retakes is small, and these samples don’t prove it. No real arm or real paper has been tested yet.</p>
+ <p style="margin-top:28px"><a class="btn" href="https://github.com/theharshyadhav/phir-dekho">Code and full results</a></p>
+</div></section>
+</main>
+
+<footer><div class="wrap">Harsh Yadav · Patram Innovision Hackathon by BharatGen · Track 3: Zero silent errors</div></footer>
+
+<script>
+const D=/*DATA*/null,$=i=>document.getElementById(i),N=D.steps.length;let i=0;
+D.steps.forEach((_,n)=>{const b=document.createElement('button');b.textContent=n+1;b.setAttribute('aria-label','Photo '+(n+1));b.onclick=()=>go(n);$('steps').append(b);new Image().src=`photo${n+1}.jpg`});
+function go(n){
+ i=Math.max(0,Math.min(N-1,n));const s=D.steps[i],end=i===N-1;
+ $('photo').src=`photo${i+1}.jpg`;$('photo').alt=`Photo ${i+1} of the slip`;$('arm').src=`arm${i+1}.jpg`;
+ $('title').textContent=`Photo ${i+1}: ${s.title}`;$('text').textContent=s.text;
+ [...$('steps').children].forEach((b,k)=>b.setAttribute('aria-current',k===i));
+ $('prev').disabled=!i;$('next').disabled=end;
+ $('fields').replaceChildren(...Object.entries(D.labels).map(([k,label])=>{
+  const r=document.createElement('tr'),v=s.ok[k]||s.once[k]||'';
+  const [t,c]=s.ok[k]?['Accepted','ok']:s.once[k]?['Read once','']:end?['Ask a person','ask']:['Can’t read yet',''];
+  for(const x of [label,v]){const d=document.createElement('td');d.textContent=x;r.append(d)}
+  const d=document.createElement('td'),g=document.createElement('span');g.className='tag '+c;g.textContent=t;d.append(g);r.append(d);return r}));
+}
+$('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(i+1);go(0);
+</script>
+</body>
+</html>
