@@ -76,6 +76,27 @@ def test_votes():
     assert e.final["net_kg"] == "5000"                    # proven by the slip's own sum
 
 
+def test_check():
+    from check import check, decide, parse_sum
+    L = ["Gross", "Tare", "Net", "Date"]
+    v = lambda x, said=None: dict(value=x, why="", said=said)
+    row = lambda g, t, n, d: dict(zip(L, (v(g), v(t), v(n), v(d, None if d else "glare"))))
+    rule = parse_sum("Gross - Tare = Net", L)
+    st = lambda reads, r=None: {k: x["status"] for k, x in decide(reads, L, r).items()}
+    one = row("26,730", "6630", "20100", None)
+    assert st([one]) == dict(Gross="review", Tare="review", Net="review", Date="abstain")            # one photo is never enough...
+    assert st([one], rule)["Net"] == "accept"                                                          # ...unless the sums prove it
+    assert st([row("26730", "6630", "29100", "1/2")] * 2, rule) == dict(Gross="review", Tare="review", Net="review", Date="accept")
+    assert st([row("1", "2", "3", "12/10"), row("1", "2", "8", "12/10")])["Net"] == "review"            # photos disagree
+    assert "tilt" in decide([one], L)["Date"]["next_photo"]
+
+    class Same:
+        def read(self, im, f, known=()): return one
+    im = np.random.default_rng(0).integers(0, 255, (300, 400, 3), np.uint8)
+    r = check([im, im.copy()], L, Same())
+    assert r["photos_used"] == 1 and r["fields"]["Net"]["status"] == "review"                          # a copied photo is not a second look
+
+
 def test_benchmark_labels():
     from lookagain.benchmark import digits, truth_of
     assert digits("Rp 25.000") == digits("25,000") == digits("25,000.00") == "25000"
