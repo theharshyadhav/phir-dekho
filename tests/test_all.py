@@ -89,6 +89,9 @@ def test_check():
     assert st([row("26730", "6630", "29100", "1/2")] * 2, rule) == dict(Gross="review", Tare="review", Net="review", Date="accept")
     assert st([row("1", "2", "3", "12/10"), row("1", "2", "8", "12/10")])["Net"] == "review"            # photos disagree
     assert "tilt" in decide([one], L)["Date"]["next_photo"]
+    d = decide([row("1", "2", "3", x) for x in ("12", "12/10/2026", "12/10/2026")], L)["Date"]                  # what Patram read on the demo slip
+    assert d["status"] == "accept" and d["value"] == "12/10/2026"
+    assert st([row("1", "2", "3", x) for x in ("12", "12/10/2026")])["Date"] == "review"                 # a fragment is not agreement
 
     class Same:
         def read(self, im, f, known=()): return one
