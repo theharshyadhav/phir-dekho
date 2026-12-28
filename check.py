@@ -71,9 +71,10 @@ def decide(reads, labels, rule=None, agree=2):
             proven.update({k: clean(r[k]["value"]) for k in [t for _, t in rule[0]] + [rule[1]]})
     out = {}
     for k in labels:
-        top = votes[k].most_common(2)
+        v = votes[k]                                     # "12" next to "12/10/2026" is a cut or washed-out reading, not a second opinion
+        top = Counter({x: n for x, n in v.items() if not any(x != y and (y.startswith(x) or y.endswith(x)) for y in v)}).most_common(2)
         val = show[(k, top[0][0])] if top else None
-        if proven.get(k) and set(votes[k]) == {proven[k]}:
+        if proven.get(k) and [x for x, _ in top] == [proven[k]]:
             out[k] = dict(status="accept", value=show[(k, proven[k])], reason="the sums prove it")
         elif top and top[0][1] >= agree and (len(top) == 1 or top[0][1] - top[1][1] >= 2):
             out[k] = dict(status="accept", value=val, reason=f"{top[0][1]} photos agree")
